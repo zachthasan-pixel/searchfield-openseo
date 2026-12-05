@@ -2,7 +2,7 @@
 
 SearchfieldSEO is an independent OpenSEO workbench for editors and publishers. Use a Google Search Console Queries export to find promising search terms, compare two periods, audit page HTML, and turn selected queries into a downloadable writing assignment. The included publishing dataset works offline and doubles as a guided example.
 
-[Open the private studio](https://searchfieldseo.com)
+[Open the studio](https://searchfieldseo.com) · Questions and audit requests: [hello@searchfieldseo.com](mailto:hello@searchfieldseo.com)
 
 ## Run the studio
 
@@ -78,3 +78,7 @@ This creates the source ZIP, README download and Docker kit in `dist/downloads/`
 The website is in `dist/`. Page templates, tests, packaging scripts, and the editable walkthrough are in `scripts/`. Docker configuration and upstream license are in `self-host/`. Design tokens and typography are documented in `DESIGN.md`. Font, parser, and dependency licenses accompany their assets.
 
 REA 7.0 analyzed upstream landing, feature, onboarding, and navigation code at revision `956421868597ed5abc68407232e735da55744545` to inform the information architecture. SearchfieldSEO adds its own local workbench, visual design, copy, and original walkthrough.
+
+## License
+
+SearchfieldSEO is released under the [MIT License](LICENSE). The bundled OpenSEO snapshot keeps its own MIT license in `self-host/OPEN-SEO-LICENSE.txt`; font and parser licenses accompany their assets in `dist/assets/`.

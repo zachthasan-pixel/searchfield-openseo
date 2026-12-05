@@ -1,6 +1,7 @@
 {
   "name": "searchfieldseo",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": { "build:worker": "node scripts/build-worker.mjs" },
   "devDependencies": { "esbuild": "0.27.2", "parse5": "8.0.0" }
