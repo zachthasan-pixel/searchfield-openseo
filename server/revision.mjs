@@ -148,6 +148,74 @@ const format = {
     },
   },
 };
+// Daily cap on OpenAI calls. One small JSON object per UTC day in the R2 bucket
+// holds the site total and a count per person, keyed by a hash of their user ID.
+// A request that cannot be counted is refused, so a storage fault never lifts the cap.
+const cap = (value, fallback) => {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 ? n : fallback;
+};
+async function spend(request, env) {
+  const store = env.RELEASES;
+  if (!store)
+    throw err(
+      "Suggestions are paused because usage cannot be counted. Your brief is unchanged.",
+      503,
+      "limit_unavailable",
+    );
+  const total = cap(env.REVISION_DAILY_LIMIT, 100);
+  const each = cap(env.REVISION_USER_DAILY_LIMIT, 10);
+  const key = "limits/revisions-" + new Date().toISOString().slice(0, 10);
+  const who = Array.from(
+    new Uint8Array(
+      await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(
+          request.headers.get("oai-authenticated-user-id") || "anonymous",
+        ),
+      ),
+    ).subarray(0, 12),
+    (b) => b.toString(16).padStart(2, "0"),
+  ).join("");
+  let used = { total: 0, users: {} };
+  try {
+    const saved = await store.get(key);
+    if (saved) {
+      const data = JSON.parse(await saved.text());
+      if (
+        Number.isInteger(data?.total) &&
+        data.users &&
+        typeof data.users === "object"
+      )
+        used = data;
+    }
+    const mine = Number.isInteger(used.users[who]) ? used.users[who] : 0;
+    if (used.total >= total)
+      throw err(
+        "SearchfieldSEO has reached today’s limit for suggestions. Try again tomorrow.",
+        429,
+        "daily_limit",
+      );
+    if (mine >= each)
+      throw err(
+        "You have reached today’s limit of " +
+          each +
+          " suggestions. Try again tomorrow.",
+        429,
+        "daily_limit",
+      );
+    used.total += 1;
+    used.users[who] = mine + 1;
+    await store.put(key, JSON.stringify(used));
+  } catch (e) {
+    if (e.code === "daily_limit") throw e;
+    throw err(
+      "Suggestions are paused because usage cannot be counted. Your brief is unchanged.",
+      503,
+      "limit_unavailable",
+    );
+  }
+}
 export async function revision(request, env, fetcher = fetch) {
   if (request.method === "GET")
     return json({
@@ -216,6 +284,7 @@ export async function revision(request, env, fetcher = fetch) {
         throw manual();
       }
     }
+    await spend(request, env);
     const response = await fetcher("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {

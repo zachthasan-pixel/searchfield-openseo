@@ -90,7 +90,16 @@ const upstream = async (endpoint, options) => {
     ],
   });
 };
-const env = { OPENAI_API_KEY: "test-only" };
+const bucket = () => {
+  const items = new Map();
+  return {
+    items,
+    get: async (key) =>
+      items.has(key) ? { text: async () => items.get(key) } : null,
+    put: async (key, value) => void items.set(key, value),
+  };
+};
+const env = { OPENAI_API_KEY: "test-only", RELEASES: bucket() };
 const success = await revision(request({ page, queries: [q] }), env, upstream);
 const result = await success.json();
 assert.equal(success.status, 200);
@@ -137,6 +146,59 @@ const foreign = new Request(url, {
   body: "{}",
 });
 assert.equal((await revision(foreign, env, blocked)).status, 403);
+{
+// Daily cap: two per person, three for the site, counted only when OpenAI is called.
+const capped = {
+  OPENAI_API_KEY: "test-only",
+  RELEASES: bucket(),
+  REVISION_DAILY_LIMIT: "3",
+  REVISION_USER_DAILY_LIMIT: "2",
+};
+const as = (user) => {
+  const req = request({ page, queries: [q], passage: original });
+  req.headers.set("oai-authenticated-user-id", user);
+  return req;
+};
+let openai = 0;
+const counted = async (endpoint, options) => (openai++, upstream(endpoint, options));
+assert.equal((await revision(as("ann"), capped, counted)).status, 200);
+assert.equal((await revision(as("ann"), capped, counted)).status, 200);
+const personal = await revision(as("ann"), capped, counted);
+assert.equal(personal.status, 429);
+assert.equal((await personal.json()).code, "daily_limit");
+assert.equal((await revision(as("bob"), capped, counted)).status, 200);
+const siteCap = await revision(as("cy"), capped, counted);
+assert.equal(siteCap.status, 429);
+assert.match((await siteCap.json()).error, /SearchfieldSEO has reached/);
+assert.equal(openai, 3);
+const [saved] = [...capped.RELEASES.items.entries()];
+assert.match(saved[0], /^limits\/revisions-\d{4}-\d\d-\d\d$/);
+assert.ok(!/ann|bob|cy/.test(saved[1]));
+assert.equal(JSON.parse(saved[1]).total, 3);
+// A rejected request is not counted, and a missing or failing store refuses the call.
+const before = capped.RELEASES.items.get(saved[0]);
+await revision(request({ page, queries: [] }), capped, blocked);
+assert.equal(capped.RELEASES.items.get(saved[0]), before);
+const uncounted = await revision(
+  as("ann"),
+  { OPENAI_API_KEY: "test-only" },
+  blocked,
+);
+assert.equal(uncounted.status, 503);
+const broken = await revision(
+  as("ann"),
+  {
+    OPENAI_API_KEY: "test-only",
+    RELEASES: {
+      get: async () => {
+        throw Error("down");
+      },
+    },
+  },
+  blocked,
+);
+assert.equal((await broken.json()).code, "limit_unavailable");
+}
 console.log(
-  "Verified source extraction, saved and earlier Google evidence, preview output, safe URL fallback, billing errors and cross-origin rejection.",
+  "Verified source extraction, saved and earlier Google evidence, preview output, safe URL fallback, billing errors, daily caps and cross-origin rejection.",
 );
