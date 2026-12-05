@@ -94,9 +94,14 @@ const bucket = () => {
   const items = new Map();
   return {
     items,
-    get: async (key) =>
-      items.has(key) ? { text: async () => items.get(key) } : null,
     put: async (key, value) => void items.set(key, value),
+    delete: async (key) => void items.delete(key),
+    list: async ({ prefix }) => ({
+      objects: [...items.keys()]
+        .filter((key) => key.startsWith(prefix))
+        .map((key) => ({ key })),
+      truncated: false,
+    }),
   };
 };
 const env = { OPENAI_API_KEY: "test-only", RELEASES: bucket() };
@@ -171,14 +176,14 @@ const siteCap = await revision(as("cy"), capped, counted);
 assert.equal(siteCap.status, 429);
 assert.match((await siteCap.json()).error, /SearchfieldSEO has reached/);
 assert.equal(openai, 3);
-const [saved] = [...capped.RELEASES.items.entries()];
-assert.match(saved[0], /^limits\/revisions-\d{4}-\d\d-\d\d$/);
-assert.ok(!/ann|bob|cy/.test(saved[1]));
-assert.equal(JSON.parse(saved[1]).total, 3);
+const marks = () => [...capped.RELEASES.items.keys()];
+assert.equal(marks().length, 3);
+for (const key of marks())
+  assert.match(key, /^limits\/\d{4}-\d\d-\d\d\/[0-9a-f]{24}\/[0-9a-f-]{36}$/);
+assert.ok(!/ann|bob|cy/.test(marks().join()));
 // A rejected request is not counted, and a missing or failing store refuses the call.
-const before = capped.RELEASES.items.get(saved[0]);
 await revision(request({ page, queries: [] }), capped, blocked);
-assert.equal(capped.RELEASES.items.get(saved[0]), before);
+assert.equal(marks().length, 3);
 const uncounted = await revision(
   as("ann"),
   { OPENAI_API_KEY: "test-only" },
@@ -190,7 +195,8 @@ const broken = await revision(
   {
     OPENAI_API_KEY: "test-only",
     RELEASES: {
-      get: async () => {
+      put: async () => {},
+      list: async () => {
         throw Error("down");
       },
     },
@@ -198,6 +204,21 @@ const broken = await revision(
   blocked,
 );
 assert.equal((await broken.json()).code, "limit_unavailable");
+// Requests arriving together never pass the cap, and a refused burst leaves no markers.
+const burst = { ...capped, RELEASES: bucket(), REVISION_DAILY_LIMIT: "50" };
+openai = 0;
+const together = await Promise.all(
+  Array.from({ length: 6 }, () => revision(as("dee"), burst, counted)),
+);
+assert.ok(together.filter((res) => res.status === 200).length <= 2);
+assert.ok(openai <= 2);
+const kept = burst.RELEASES.items.size;
+assert.equal(kept, openai);
+for (let n = kept; n < 2; n++)
+  assert.equal((await revision(as("dee"), burst, counted)).status, 200);
+assert.equal((await revision(as("dee"), burst, counted)).status, 429);
+assert.equal(burst.RELEASES.items.size, 2);
+assert.equal(openai, 2);
 }
 console.log(
   "Verified source extraction, saved and earlier Google evidence, preview output, safe URL fallback, billing errors, daily caps and cross-origin rejection.",

@@ -148,24 +148,26 @@ const format = {
     },
   },
 };
-// Daily cap on OpenAI calls. One small JSON object per UTC day in the R2 bucket
-// holds the site total and a count per person, keyed by a hash of their user ID.
-// A request that cannot be counted is refused, so a storage fault never lifts the cap.
+// Daily cap on OpenAI calls. Each call first writes its own small marker to the R2
+// bucket under limits/<UTC day>/<hash of the user ID>/, then counts the day's markers.
+// A call goes ahead only if the count, its own marker included, is within both limits,
+// so requests arriving together cannot pass the cap; one that would is refused and its
+// marker removed. A request that cannot be counted is refused as well.
 const cap = (value, fallback) => {
   const n = Number(value);
   return Number.isInteger(n) && n >= 0 ? n : fallback;
 };
 async function spend(request, env) {
-  const store = env.RELEASES;
-  if (!store)
-    throw err(
+  const paused = () =>
+    err(
       "Suggestions are paused because usage cannot be counted. Your brief is unchanged.",
       503,
       "limit_unavailable",
     );
+  const store = env.RELEASES;
+  if (!store) throw paused();
   const total = cap(env.REVISION_DAILY_LIMIT, 100);
   const each = cap(env.REVISION_USER_DAILY_LIMIT, 10);
-  const key = "limits/revisions-" + new Date().toISOString().slice(0, 10);
   const who = Array.from(
     new Uint8Array(
       await crypto.subtle.digest(
@@ -177,44 +179,37 @@ async function spend(request, env) {
     ).subarray(0, 12),
     (b) => b.toString(16).padStart(2, "0"),
   ).join("");
-  let used = { total: 0, users: {} };
+  const day = "limits/" + new Date().toISOString().slice(0, 10) + "/";
+  const mark = day + who + "/" + crypto.randomUUID();
+  let site = 0,
+    mine = 0;
   try {
-    const saved = await store.get(key);
-    if (saved) {
-      const data = JSON.parse(await saved.text());
-      if (
-        Number.isInteger(data?.total) &&
-        data.users &&
-        typeof data.users === "object"
-      )
-        used = data;
-    }
-    const mine = Number.isInteger(used.users[who]) ? used.users[who] : 0;
-    if (used.total >= total)
-      throw err(
-        "SearchfieldSEO has reached today’s limit for suggestions. Try again tomorrow.",
-        429,
-        "daily_limit",
-      );
-    if (mine >= each)
-      throw err(
-        "You have reached today’s limit of " +
+    await store.put(mark, "");
+    let cursor;
+    do {
+      const page = await store.list({ prefix: day, cursor, limit: 1000 });
+      for (const item of page.objects) {
+        site++;
+        if (item.key.startsWith(day + who + "/")) mine++;
+      }
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor && site <= total + 1000);
+    if (!site || !mine) throw paused();
+  } catch {
+    await store.delete?.(mark).catch(() => {});
+    throw paused();
+  }
+  if (site <= total && mine <= each) return;
+  await store.delete(mark).catch(() => {});
+  throw err(
+    site > total
+      ? "SearchfieldSEO has reached today’s limit for suggestions. Try again tomorrow."
+      : "You have reached today’s limit of " +
           each +
           " suggestions. Try again tomorrow.",
-        429,
-        "daily_limit",
-      );
-    used.total += 1;
-    used.users[who] = mine + 1;
-    await store.put(key, JSON.stringify(used));
-  } catch (e) {
-    if (e.code === "daily_limit") throw e;
-    throw err(
-      "Suggestions are paused because usage cannot be counted. Your brief is unchanged.",
-      503,
-      "limit_unavailable",
-    );
-  }
+    429,
+    "daily_limit",
+  );
 }
 export async function revision(request, env, fetcher = fetch) {
   if (request.method === "GET")
