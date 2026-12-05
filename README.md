@@ -30,6 +30,7 @@ Open http://127.0.0.1:8000/. Imported project data and saved briefs stay in the 
 | Getting started | Watch the captioned 26-second guide and download a practice dataset. |
 | Agent setup | Generate instructions for connecting an agent to an OpenSEO server. |
 | Self-hosting | Download the Docker edition and complete project source. |
+| Sample audit report | See the format of the paid written audit, using an invented example site. |
 
 ## Hosted Google Search Console
 

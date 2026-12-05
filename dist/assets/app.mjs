@@ -654,7 +654,7 @@ function renderAudit() {
         .join("") +
       '</ul><button class="btn plain" id="audit-export">' +
       icon("download") +
-      "Export audit</button>";
+      'Export audit</button><p class="fine done-for-you">Want this done across your site? <a class="text-link" href="./index.html#hire">We can review up to ten pages for you</a> and send a written list of edits.</p>';
     $("#audit-export").onclick = () =>
       download(
         "searchfieldseo-page-audit.md",
