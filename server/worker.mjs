@@ -1,0 +1,115 @@
+import { revision, json } from "./revision.mjs";
+
+// The build injects an exact asset inventory with hashes for the two large downloads.
+const files = SEARCHFIELD_FILES;
+const releases = SEARCHFIELD_DOWNLOADS;
+const reply = (text, status) => new Response(text, { status });
+const hex = (bytes) =>
+  Array.from(new Uint8Array(bytes), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+async function upload(request, env, name) {
+  const release = releases[name];
+  if (!release || request.method !== "PUT") return reply("Not found", 404);
+  if (!env.RELEASES) return reply("Storage is unavailable", 503);
+  // Only the exact bytes of an artifact compiled into this release can be written.
+  if (Number(request.headers.get("Content-Length")) !== release.size)
+    return reply("Incorrect file size", 400);
+  const body = await request.arrayBuffer();
+  if (
+    body.byteLength !== release.size ||
+    hex(await crypto.subtle.digest("SHA-256", body)) !== release.hash
+  )
+    return reply("Incorrect checksum", 422);
+  await env.RELEASES.put(release.hash, body);
+  return new Response(null, { status: 204 });
+}
+function fileResponse(request, item, load) {
+  const headers = {
+    "Content-Type": item.type,
+    "Content-Length": String(item.size),
+    "Accept-Ranges": "bytes",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Cache-Control": "private, no-cache",
+  };
+  if (item.name)
+    headers["Content-Disposition"] = 'attachment; filename="' + item.name + '"';
+  const range = request.headers.get("Range");
+  let start = 0,
+    end = item.size - 1,
+    status = 200;
+  if (range) {
+    const parts = /^bytes=(\d*)-(\d*)$/.exec(range);
+    if (!parts || (!parts[1] && !parts[2]))
+      return new Response(null, {
+        status: 416,
+        headers: { "Content-Range": "bytes */" + item.size },
+      });
+    start = parts[1]
+      ? Number(parts[1])
+      : Math.max(0, item.size - Number(parts[2]));
+    end =
+      parts[1] && parts[2]
+        ? Math.min(Number(parts[2]), item.size - 1)
+        : item.size - 1;
+    if (start > end || start >= item.size)
+      return new Response(null, {
+        status: 416,
+        headers: { "Content-Range": "bytes */" + item.size },
+      });
+    headers["Content-Range"] = "bytes " + start + "-" + end + "/" + item.size;
+    headers["Content-Length"] = String(end - start + 1);
+    status = 206;
+  }
+  if (request.method === "HEAD") return new Response(null, { status, headers });
+  return load(start, end).then((body) =>
+    body
+      ? new Response(body, { status, headers })
+      : reply("Download unavailable", 503),
+  );
+}
+export default {
+  async fetch(request, env) {
+    const path = new URL(request.url).pathname;
+    if (path === "/api/revision") {
+      if (
+        request.method === "POST" &&
+        !request.headers.get("oai-authenticated-user-id")
+      )
+        return json(
+          { error: "Sign in to SearchfieldSEO to request a revision." },
+          401,
+        );
+      return revision(request, env);
+    }
+    if (path.startsWith("/api/release-download/"))
+      return upload(request, env, path.slice("/api/release-download/".length));
+    if (!["GET", "HEAD"].includes(request.method))
+      return reply("Method not allowed", 405);
+    const key = path === "/" ? "/index.html" : path;
+    const name = key.split("/").pop();
+    if (key === "/downloads/" + name && Object.hasOwn(releases, name)) {
+      const item = releases[name];
+      return fileResponse(
+        request,
+        item,
+        async (start, end) =>
+          (
+            await env.RELEASES?.get(item.hash, {
+              range: { offset: start, length: end - start + 1 },
+            })
+          )?.body,
+      );
+    }
+    const item = files[key] || files[key.replace(/\/$/, "") + ".html"];
+    if (!item) return reply("Page not found", 404);
+    return fileResponse(request, item, async (start, end) =>
+      Uint8Array.from(atob(item.data), (char) => char.charCodeAt(0)).subarray(
+        start,
+        end + 1,
+      ),
+    );
+  },
+};

@@ -1,0 +1,19 @@
+:root {
+  --sf-color-primary: #113d32;
+  --sf-color-secondary: #52645a;
+  --sf-color-tertiary: #99522d;
+  --sf-color-neutral: #f7f5ed;
+  --sf-color-paper: #fffdf6;
+  --sf-color-ink: #182a22;
+  --sf-color-rule: #d9d9cb;
+  --sf-color-moss: #d8e8ad;
+  --sf-color-amber: #f2b167;
+  --sf-spacing-xs: 8px;
+  --sf-spacing-sm: 12px;
+  --sf-spacing-md: 16px;
+  --sf-spacing-lg: 24px;
+  --sf-spacing-xl: 48px;
+  --sf-rounded-control: 8px;
+  --sf-rounded-card: 16px;
+}
+

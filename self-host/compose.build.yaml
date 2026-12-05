@@ -1,0 +1,9 @@
+x-local: &local
+  image: searchfield-openseo:local
+  build:
+    context: ./open-seo-source
+    dockerfile: deploy/standalone/Dockerfile
+services:
+  runtime: *local
+  init: *local
+  crawl-gateway: *local
