@@ -219,7 +219,66 @@ for (let n = kept; n < 2; n++)
 assert.equal((await revision(as("dee"), burst, counted)).status, 429);
 assert.equal(burst.RELEASES.items.size, 2);
 assert.equal(openai, 2);
+// Public deployment: no sign-in header, a Turnstile token and a cap per address.
+const open = {
+  OPENAI_API_KEY: "test-only",
+  RELEASES: bucket(),
+  SUGGESTIONS: "public",
+  TURNSTILE_SITE_KEY: "site-key",
+  TURNSTILE_SECRET: "test-secret",
+  REVISION_USER_DAILY_LIMIT: "1",
+};
+const from = (address, token) => {
+  const req = request({
+    page,
+    queries: [q],
+    passage: original,
+    ...(token ? { token } : {}),
+  });
+  req.headers.set("cf-connecting-ip", address);
+  req.headers.set("oai-authenticated-user-id", "forged");
+  return req;
+};
+const checks = [];
+const turnstile = async (endpoint, options) => {
+  if (!endpoint.includes("siteverify")) return upstream(endpoint, options);
+  const sent = JSON.parse(options.body);
+  checks.push(sent);
+  return Response.json({ success: sent.response === "good" });
+};
+const info = await (
+  await revision(new Request(url), open, blocked)
+).json();
+assert.equal(info.check, "site-key");
+assert.equal((await revision(from("203.0.113.5"), open, blocked)).status, 403);
+const bad = await revision(from("203.0.113.5", "bad"), open, turnstile);
+assert.equal((await bad.json()).code, "check_failed");
+assert.equal(open.RELEASES.items.size, 0);
+assert.equal(
+  (await revision(from("203.0.113.5", "good"), open, turnstile)).status,
+  200,
+);
+assert.deepEqual(checks.at(-1), {
+  secret: "test-secret",
+  response: "good",
+  remoteip: "203.0.113.5",
+});
+// The forged sign-in header is ignored: the same address is capped, another is not.
+assert.equal(
+  (await revision(from("203.0.113.5", "good"), open, turnstile)).status,
+  429,
+);
+assert.equal(
+  (await revision(from("203.0.113.9", "good"), open, turnstile)).status,
+  200,
+);
+const unset = await revision(
+  from("203.0.113.5", "good"),
+  { ...open, TURNSTILE_SECRET: "" },
+  blocked,
+);
+assert.equal((await unset.json()).code, "check_unavailable");
 }
 console.log(
-  "Verified source extraction, saved and earlier Google evidence, preview output, safe URL fallback, billing errors, daily caps and cross-origin rejection.",
+  "Verified source extraction, saved and earlier Google evidence, preview output, safe URL fallback, billing errors, daily caps, public visitor checks and cross-origin rejection.",
 );

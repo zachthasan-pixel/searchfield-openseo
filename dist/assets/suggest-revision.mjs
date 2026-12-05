@@ -70,16 +70,55 @@ export function revisionSuggestion(reportFor, onExpired) {
     source = null,
     signal = null;
   const endpoint = new URL("/api/revision", location.href);
-  let capability;
+  let capability,
+    siteKey = null;
+  // A public deployment names a Turnstile site key; each request then carries a token.
+  async function visitorToken() {
+    if (!siteKey) return undefined;
+    const trouble = (text) => Error("The visitor check " + text);
+    if (!window.turnstile)
+      await new Promise((ok, fail) => {
+        const script = document.createElement("script");
+        script.src =
+          "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.onload = ok;
+        script.onerror = () =>
+          fail(trouble("could not load. Check your connection and try again."));
+        document.head.append(script);
+      });
+    const box = document.createElement("div");
+    area.append(box);
+    let widget;
+    try {
+      return await new Promise((ok, fail) => {
+        const fault = () => fail(trouble("did not complete. Try again."));
+        setTimeout(fault, 90000);
+        widget = window.turnstile.render(box, {
+          sitekey: siteKey,
+          appearance: "interaction-only",
+          callback: ok,
+          "error-callback": fault,
+          "timeout-callback": fault,
+        });
+      });
+    } finally {
+      if (widget) window.turnstile.remove(widget);
+      box.remove();
+    }
+  }
   function available() {
     if (typeof fetch !== "function") return Promise.resolve(false);
     capability ??= fetch(endpoint, { headers: { Accept: "application/json" } })
-      .then(
-        async (r) =>
-          r.ok &&
-          r.headers.get("content-type")?.includes("application/json") &&
-          (await r.json()).service === "searchfield-revisions",
-      )
+      .then(async (r) => {
+        if (
+          !r.ok ||
+          !r.headers.get("content-type")?.includes("application/json")
+        )
+          return false;
+        const info = await r.json();
+        siteKey = typeof info.check === "string" ? info.check : null;
+        return info.service === "searchfield-revisions";
+      })
       .catch(() => false);
     return capability;
   }
@@ -121,6 +160,8 @@ export function revisionSuggestion(reportFor, onExpired) {
       const currentSource = source || (await evidence(draft, reportFor));
       if (seq !== sequence) return;
       source = currentSource;
+      const token = await visitorToken();
+      if (seq !== sequence) return;
       status.textContent = "Preparing a revision for your review…";
       const response = await fetch(endpoint, {
         method: "POST",
@@ -129,6 +170,7 @@ export function revisionSuggestion(reportFor, onExpired) {
         body: JSON.stringify({
           page: target.page,
           queries: source.queries,
+          ...(token ? { token } : {}),
           ...(usePaste ? { passage: pasted.value } : {}),
         }),
       });

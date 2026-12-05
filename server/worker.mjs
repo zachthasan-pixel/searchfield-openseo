@@ -74,8 +74,11 @@ export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (path === "/api/revision") {
+      // Hosted behind a signed-in gateway unless SUGGESTIONS is "public", where
+      // revision.mjs checks each visitor and caps them by address instead.
       if (
         request.method === "POST" &&
+        env.SUGGESTIONS !== "public" &&
         !request.headers.get("oai-authenticated-user-id")
       )
         return json(
@@ -85,7 +88,10 @@ export default {
       return revision(request, env);
     }
     if (path.startsWith("/api/release-download/"))
-      return upload(request, env, path.slice("/api/release-download/".length));
+      // Uploads rely on the gateway's sign-in, so a public deployment has none.
+      return env.SUGGESTIONS === "public"
+        ? reply("Not found", 404)
+        : upload(request, env, path.slice("/api/release-download/".length));
     if (!["GET", "HEAD"].includes(request.method))
       return reply("Method not allowed", 405);
     const key = path === "/" ? "/index.html" : path;

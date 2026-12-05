@@ -173,7 +173,9 @@ async function spend(request, env) {
       await crypto.subtle.digest(
         "SHA-256",
         new TextEncoder().encode(
-          request.headers.get("oai-authenticated-user-id") || "anonymous",
+          env.SUGGESTIONS === "public"
+            ? "address:" + (request.headers.get("cf-connecting-ip") || "unknown")
+            : request.headers.get("oai-authenticated-user-id") || "anonymous",
         ),
       ),
     ).subarray(0, 12),
@@ -211,11 +213,54 @@ async function spend(request, env) {
     "daily_limit",
   );
 }
+// A public deployment has no sign-in, so each request must carry a Turnstile token
+// that Cloudflare confirms came from a person's browser on this site.
+async function person(request, env, token, fetcher) {
+  if (env.SUGGESTIONS !== "public") return;
+  if (!env.TURNSTILE_SECRET)
+    throw err(
+      "Suggestions are paused because the visitor check is not configured.",
+      503,
+      "check_unavailable",
+    );
+  const failed = () =>
+    err(
+      "The visitor check did not pass. Reload this page and try again.",
+      403,
+      "check_failed",
+    );
+  if (typeof token !== "string" || !token || token.length > 2048) throw failed();
+  let verdict;
+  try {
+    const response = await fetcher(
+      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({
+          secret: env.TURNSTILE_SECRET,
+          response: token,
+          remoteip: request.headers.get("cf-connecting-ip") || undefined,
+        }),
+      },
+    );
+    verdict = await response.json();
+  } catch {
+    throw err(
+      "The visitor check could not be reached. Try again shortly.",
+      503,
+      "check_unavailable",
+    );
+  }
+  if (verdict?.success !== true) throw failed();
+}
 export async function revision(request, env, fetcher = fetch) {
   if (request.method === "GET")
     return json({
       service: "searchfield-revisions",
       available: !!env.OPENAI_API_KEY,
+      check: (env.SUGGESTIONS === "public" && env.TURNSTILE_SITE_KEY) || null,
     });
   if (request.method !== "POST")
     return json({ error: "Use POST to request a revision." }, 405);
@@ -266,6 +311,7 @@ export async function revision(request, env, fetcher = fetch) {
       : [];
     if (!queries.length)
       throw err("No Search Console queries are available for this page.", 422);
+    await person(request, env, data.token, fetcher);
     let list;
     if (data.passage !== undefined) {
       const supplied =

@@ -1,0 +1,21 @@
+{
+  // Cloudflare deployment. Build first: python3 scripts/prepare.py, npm ci,
+  // npm run build:worker. Then upload each ZIP in dist/downloads to the bucket
+  // under its SHA-256 as the object key, and deploy with: npx wrangler deploy
+  "name": "searchfieldseo",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "r2_buckets": [
+    { "binding": "RELEASES", "bucket_name": "searchfieldseo-releases" }
+  ],
+  "vars": {
+    // "public" replaces the gateway sign-in with a Turnstile check and a cap per
+    // visitor address. Secrets OPENAI_API_KEY and TURNSTILE_SECRET are set with
+    // wrangler secret put and never stored here.
+    "SUGGESTIONS": "public",
+    "TURNSTILE_SITE_KEY": "",
+    "REVISION_DAILY_LIMIT": "100",
+    "REVISION_USER_DAILY_LIMIT": "10"
+  }
+}

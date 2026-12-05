@@ -13,7 +13,7 @@ GITIGNORE = ".env\n.env.*\n!.env.example\nnode_modules/\n__pycache__/\n.DS_Store
 def build():
     DEST.mkdir(exist_ok=True)
     temp = DEST / "searchfield-repository.new"
-    paths = [ROOT / name for name in ("README.md", "DESIGN.md", "package.json", "package-lock.json")]
+    paths = [ROOT / name for name in ("README.md", "DESIGN.md", "package.json", "package-lock.json", "wrangler.jsonc")]
     paths.extend((ROOT / "server").glob("*.mjs"))
     paths.extend((ROOT / "dist").glob("*.html"))
     paths.extend((ROOT / "dist/assets").iterdir())
