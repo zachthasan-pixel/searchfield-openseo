@@ -261,4 +261,6 @@ for k,(filename,_,_) in PAGES.items():
     (DIST/filename).write_text(doc(k,part))
 urls=''.join(f'<url><loc>{canonical(k)}</loc></url>' for k in PAGES if k not in NOINDEX)
 (DIST/"sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
+# Google Search Console ownership file. Removing it ends verification.
+(DIST/"google5e74cb54edff08bf.html").write_text("google-site-verification: google5e74cb54edff08bf.html")
 (DIST/"robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
