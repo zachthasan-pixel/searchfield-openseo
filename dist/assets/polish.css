@@ -49,3 +49,14 @@ html{scroll-behavior:smooth}
 #totop{position:fixed;right:20px;bottom:20px;width:44px;height:44px;border-radius:50%;border:0;background:var(--sf-color-primary);color:var(--sf-color-paper);font-size:1.2rem;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;transform:translateY(8px);box-shadow:0 8px 24px -8px rgba(0,0,0,.4);z-index:20}
 #totop.show{opacity:1;pointer-events:auto;transform:none}
 #progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--sf-color-amber);z-index:50;transition:width .1s}
+
+/* Plain top-level link beside the navigation menus. */
+.nav-plain{font-weight:550;font-size:.93rem}
+.nav-plain:hover,.nav-plain[aria-current=page]{text-decoration:underline;text-underline-offset:5px}
+/* Written audit page. */
+.service .resource-title{margin-bottom:56px}
+.service .feat-sec,.service .steps-sec,.service .faq-sec{margin:0 0 64px}
+.signal-list{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.signal-list li{padding:14px 16px;border:1px solid var(--sf-color-rule);border-radius:10px;background:var(--sf-color-paper);font-weight:600}
+.service .reading-copy{max-width:68ch}
+@media (max-width:900px){.signal-list{grid-template-columns:repeat(2,1fr)}}
