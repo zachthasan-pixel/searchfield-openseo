@@ -1,10 +1,11 @@
 """Render each SearchfieldSEO route as an independent HTML document."""
 from pathlib import Path
 from html import escape
+import json
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 PAGES = {
-    "home": ("index.html", "SearchfieldSEO", "An independent SEO studio for turning search data into editorial decisions."),
+    "home": ("index.html", "Written SEO audits and a free SEO studio", "SearchfieldSEO reviews up to ten of your pages against your Google Search Console data and sends a prioritised list of edits. The editorial SEO studio is free."),
     "workspace": ("workspace.html", "Workspace overview", "See your project’s search performance and decide where to focus next."),
     "keywords": ("keyword-explorer.html", "Keyword explorer", "Find promising queries in your Search Console data and save them to a brief."),
     "ranks": ("rank-tracking.html", "Rank tracking", "Compare two search reports to find gains, declines and newly visible queries."),
@@ -16,6 +17,7 @@ PAGES = {
     "guide": ("field-guide.html", "Getting started", "Follow a short walkthrough from your first Search Console export to a finished editorial brief."),
     "agents": ("agent-setup.html", "Agent setup", "Configure an MCP connection for Codex, Claude Code or ChatGPT."),
     "selfhost": ("self-host.html", "Self-hosting", "Run SearchfieldSEO alongside the full OpenSEO research platform on your own server."),
+    "notfound": ("404.html", "Page not found", "This page does not exist on SearchfieldSEO."),
     "sample": ("sample-audit.html", "Sample audit report", "See the format of a written SearchfieldSEO audit: prioritised edits, each tied to search data."),
 }
 TOOLS = [
@@ -24,6 +26,18 @@ TOOLS = [
     ("audit", "scan", "Page audit", "Catch the details holding a page back."),
     ("brief", "file", "Saved brief", "Give your writer a clear, evidence-backed assignment."),
 ]
+SITE = "https://searchfieldseo.com"
+# Pages kept out of search results and the sitemap.
+NOINDEX = {"notfound"}
+def canonical(page): return SITE + "/" + ("" if page == "home" else PAGES[page][0])
+def structured():
+    org = {"@type": "Organization", "@id": SITE + "/#org", "name": "SearchfieldSEO", "url": SITE + "/", "logo": SITE + "/assets/mark.svg", "email": "hello@searchfieldseo.com"}
+    site = {"@type": "WebSite", "@id": SITE + "/#site", "name": "SearchfieldSEO", "url": SITE + "/", "publisher": {"@id": SITE + "/#org"}}
+    service = {"@type": "Service", "name": "Written SEO audit", "serviceType": "SEO audit", "provider": {"@id": SITE + "/#org"}, "url": SITE + "/#hire",
+               "description": "Up to ten pages reviewed against your Google Search Console data, with a written, prioritised list of edits delivered within 5 business days.",
+               "offers": {"@type": "Offer", "price": "149", "priceCurrency": "USD", "url": AUDIT_URL}}
+    data = {"@context": "https://schema.org", "@graph": [org, site, service]}
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False).replace("</", "<\\/") + '</script>'
 # Stripe payment link for the one-time written SEO audit.
 AUDIT_URL = "https://buy.stripe.com/3cI9AVb4KeHPbmnbaqcQU00"
 def link(page): return './'+PAGES[page][0]
@@ -128,9 +142,20 @@ def sample():
     ]
     rows=''.join(f'<li><span class="badge warm">Edit {n}</span><div><strong>{escape(page)}</strong><p class="fine"><b>Search evidence.</b> {escape(ev)}</p><p class="fine"><b>What to change.</b> {escape(fix)}</p></div></li>' for n,page,ev,fix in edits)
     return resource('sample', f'''<div class="reading-grid"><article class="reading-copy"><p><strong>This is an illustrative sample.</strong> Larchwood Press is not a real client and the figures are invented to show the format. A real report uses your pages and your Search Console data.</p><h2>Summary</h2><p>Ten pages reviewed against 28 days of Search Console queries and the eight on-page signals. Five need an edit, listed in the order we would make them. The other five passed every check and are left alone.</p><h2>Prioritised edits</h2><div class="audit-result"><ul>{rows}</ul></div><h2>Pages with nothing to change</h2><p>/, /catalog, /authors, /contact and /blog/cover-design-brief passed all eight checks and held their positions. No edits recommended.</p><h2>How the order is decided</h2><p>Pages that are losing clicks come first, then pages with many impressions and a low click-through rate, then housekeeping. Each edit is one you can make in the page itself.</p></article><aside class="paper-note"><h3>Want one for your site?</h3><p>$149, one time. Delivered within 5 business days of receiving your pages and Search Console data. Full refund if it isn’t useful to you.</p><a class="btn dark" href="{AUDIT_URL}" rel="noopener">Buy an audit · $149</a><p class="fine"><a class="text-link" href="mailto:hello@searchfieldseo.com?subject=SEO%20audit%20question">Ask a question first</a></p></aside></div>''')
+def notfound():
+    return resource('notfound', f'<div class="reading-grid"><article class="reading-copy"><p>The address may be mistyped, or the page may have moved.</p><div class="home-actions">{a("home","Go to the home page","btn dark")}{a("sample","See a sample audit report","btn light")}</div></article></div>')
 def doc(page,inner):
     filename,title,desc=PAGES[page]
-    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f5ed"><meta name="description" content="{escape(desc)}"><title>{title} — {'SEO Studio' if page=='home' else 'SearchfieldSEO'}</title><link rel="icon" href="./assets/mark.svg"><link rel="preload" href="./assets/studio.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="./assets/style.css"><link rel="stylesheet" href="./assets/stitch-tokens.css"><link rel="stylesheet" href="./assets/atlas.css"><link rel="stylesheet" href="./assets/polish.css"><script type="module" src="./assets/app.mjs"></script><script type="module" src="./assets/polish.mjs"></script></head><body data-page="{page}"><a href="#main" class="skip">Skip to content</a>{mast(page)}<main id="main">{inner}</main><footer class="atlas-footer"><div>{brand()}<span>An independent OpenSEO studio.</span></div><nav aria-label="Footer navigation">{a("guide","Getting started")}{a("agents","Agent setup")}{a("selfhost","Self-hosting")}</nav></footer><dialog id="modal" aria-labelledby="dialog-title"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="close-modal" class="iconbtn" aria-label="Close dialog">{icon("x")}</button></div><div id="dialog-body"></div></dialog><div role="status" aria-live="polite" id="status"></div></body></html>'''
+    full=f"{title} — SearchfieldSEO"
+    robots='<meta name="robots" content="noindex">' if page in NOINDEX else ''
+    share=f'''<link rel="canonical" href="{canonical(page)}"><meta property="og:type" content="website"><meta property="og:site_name" content="SearchfieldSEO"><meta property="og:title" content="{escape(full)}"><meta property="og:description" content="{escape(desc)}"><meta property="og:url" content="{canonical(page)}"><meta property="og:image" content="{SITE}/assets/share-cover.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="An emerald glass lens magnifies a printed signal on the pages of an open book."><meta name="twitter:card" content="summary_large_image">'''
+    # A missing address can be nested, so its page resolves links from the root.
+    if page=='notfound': share='<base href="/">'
+    head_extra=robots+share+(structured() if page=='home' else '')
+    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f5ed"><meta name="description" content="{escape(desc)}"><title>{escape(full)}</title>{head_extra}<link rel="icon" href="./assets/mark.svg"><link rel="preload" href="./assets/studio.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="./assets/style.css"><link rel="stylesheet" href="./assets/stitch-tokens.css"><link rel="stylesheet" href="./assets/atlas.css"><link rel="stylesheet" href="./assets/polish.css"><script type="module" src="./assets/app.mjs"></script><script type="module" src="./assets/polish.mjs"></script></head><body data-page="{page}"><a href="#main" class="skip">Skip to content</a>{mast(page)}<main id="main">{inner}</main><footer class="atlas-footer"><div>{brand()}<span>An independent OpenSEO studio.</span></div><nav aria-label="Footer navigation">{a("guide","Getting started")}{a("agents","Agent setup")}{a("selfhost","Self-hosting")}</nav></footer><dialog id="modal" aria-labelledby="dialog-title"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="close-modal" class="iconbtn" aria-label="Close dialog">{icon("x")}</button></div><div id="dialog-body"></div></dialog><div role="status" aria-live="polite" id="status"></div></body></html>'''
 for k,(filename,_,_) in PAGES.items():
-    part=home() if k=='home' else tracker_page() if k=='tracker' else weekly_page() if k=='weekly' else console_page() if k=='console' else guide() if k=='guide' else agents() if k=='agents' else selfhost() if k=='selfhost' else sample() if k=='sample' else tool_page(k)
+    part=home() if k=='home' else tracker_page() if k=='tracker' else weekly_page() if k=='weekly' else console_page() if k=='console' else guide() if k=='guide' else agents() if k=='agents' else selfhost() if k=='selfhost' else sample() if k=='sample' else notfound() if k=='notfound' else tool_page(k)
     (DIST/filename).write_text(doc(k,part))
+urls=''.join(f'<url><loc>{canonical(k)}</loc></url>' for k in PAGES if k not in NOINDEX)
+(DIST/"sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
+(DIST/"robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
