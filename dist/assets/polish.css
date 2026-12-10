@@ -60,3 +60,13 @@ html{scroll-behavior:smooth}
 .signal-list li{padding:14px 16px;border:1px solid var(--sf-color-rule);border-radius:10px;background:var(--sf-color-paper);font-weight:600}
 .service .reading-copy{max-width:68ch}
 @media (max-width:900px){.signal-list{grid-template-columns:repeat(2,1fr)}}
+
+/* Free homepage check. */
+.check-form{margin-top:26px;max-width:720px}
+.check-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.check-row input{flex:1 1 280px;min-width:0;padding:13px 15px;border:1px solid var(--sf-color-rule);border-radius:8px;background:var(--sf-color-paper);font:inherit;color:inherit}
+.check-row input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.check-results{margin:0 0 64px;max-width:860px;scroll-margin-top:96px}
+.check-results .check-next{margin-top:26px;padding:24px;border:1px solid var(--sf-color-rule);border-radius:14px;background:var(--sf-color-paper)}
+.check-results .check-next h3{margin:0 0 8px}
+.check-results .check-next .home-actions{margin-top:16px}
