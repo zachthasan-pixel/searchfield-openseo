@@ -70,3 +70,12 @@ html{scroll-behavior:smooth}
 .check-results .check-next{margin-top:26px;padding:24px;border:1px solid var(--sf-color-rule);border-radius:14px;background:var(--sf-color-paper)}
 .check-results .check-next h3{margin:0 0 8px}
 .check-results .check-next .home-actions{margin-top:16px}
+
+/* Guides. */
+.guide-article{margin:0 0 64px;font-size:1.06rem;line-height:1.65}
+.guide-article h2{margin:44px 0 6px;font-size:clamp(1.7rem,1.4rem + .9vw,2.4rem)}
+.guide-article code{font-size:.92em;padding:1px 5px;border-radius:4px;background:var(--sf-color-paper);border:1px solid var(--sf-color-rule)}
+.feat h3 a{text-decoration:none}
+.feat h3 a:hover{text-decoration:underline;text-underline-offset:4px}
+.feat .text-link{display:inline-block;margin-top:10px}
+.guide-band .home-actions{margin-top:0}
