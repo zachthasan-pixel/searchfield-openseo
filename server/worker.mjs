@@ -1,4 +1,5 @@
 import { revision, json } from "./revision.mjs";
+import { check } from "./check.mjs";
 
 // The build injects an exact asset inventory with hashes for the two large downloads.
 const files = SEARCHFIELD_FILES;
@@ -97,6 +98,7 @@ export default {
         );
       return revision(request, env);
     }
+    if (path === "/api/check") return check(request);
     if (path === "/go/audit") {
       // Buy buttons ping this address when clicked. The log line is the count.
       if (request.method !== "POST") return reply("Not found", 404);
