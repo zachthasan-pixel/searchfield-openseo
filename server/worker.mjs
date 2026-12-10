@@ -24,7 +24,17 @@ async function upload(request, env, name) {
   await env.RELEASES.put(release.hash, body);
   return new Response(null, { status: 204 });
 }
-function fileResponse(request, item, load) {
+// Pages are revalidated on every visit; images and fonts change rarely, and
+// scripts and styles keep a short life because their names carry no version.
+function cachePolicy(item) {
+  if (item.name) return "private, no-cache";
+  if (/^(image|font|video)\//.test(item.type))
+    return "public, max-age=604800, stale-while-revalidate=86400";
+  if (/^text\/(css|javascript)/.test(item.type))
+    return "public, max-age=3600, stale-while-revalidate=86400";
+  return "public, max-age=0, must-revalidate";
+}
+function fileResponse(request, item, load, found = 200) {
   const headers = {
     "Content-Type": item.type,
     "Content-Length": String(item.size),
@@ -32,15 +42,15 @@ function fileResponse(request, item, load) {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-    "Cache-Control": "private, no-cache",
+    "Cache-Control": cachePolicy(item),
   };
   if (item.name)
     headers["Content-Disposition"] = 'attachment; filename="' + item.name + '"';
   const range = request.headers.get("Range");
   let start = 0,
     end = item.size - 1,
-    status = 200;
-  if (range) {
+    status = found;
+  if (range && found === 200) {
     const parts = /^bytes=(\d*)-(\d*)$/.exec(range);
     if (!parts || (!parts[1] && !parts[2]))
       return new Response(null, {
@@ -110,12 +120,17 @@ export default {
       );
     }
     const item = files[key] || files[key.replace(/\/$/, "") + ".html"];
-    if (!item) return reply("Page not found", 404);
-    return fileResponse(request, item, async (start, end) =>
-      Uint8Array.from(atob(item.data), (char) => char.charCodeAt(0)).subarray(
+    const bytes = (entry) => async (start, end) =>
+      Uint8Array.from(atob(entry.data), (char) => char.charCodeAt(0)).subarray(
         start,
         end + 1,
-      ),
-    );
+      );
+    if (!item) {
+      const missing = files["/404.html"];
+      return missing
+        ? fileResponse(request, missing, bytes(missing), 404)
+        : reply("Page not found", 404);
+    }
+    return fileResponse(request, item, bytes(item));
   },
 };
