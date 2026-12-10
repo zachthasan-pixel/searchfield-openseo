@@ -97,6 +97,15 @@ export default {
         );
       return revision(request, env);
     }
+    if (path === "/go/audit") {
+      // Buy buttons ping this address when clicked. The log line is the count.
+      if (request.method !== "POST") return reply("Not found", 404);
+      const from = new URL(request.url).searchParams.get("from") || "";
+      console.log(
+        JSON.stringify({ event: "buy-click", from: from.slice(0, 40) }),
+      );
+      return new Response(null, { status: 204 });
+    }
     if (path.startsWith("/api/release-download/"))
       // Uploads rely on the gateway's sign-in, so a public deployment has none.
       return env.SUGGESTIONS === "public"
