@@ -19,6 +19,7 @@ PAGES = {
     "selfhost": ("self-host.html", "Self-hosting", "Run SearchfieldSEO alongside the full OpenSEO research platform on your own server."),
     "service": ("seo-audit.html", "Written SEO audit", "A written SEO audit of up to ten pages, checked against your Google Search Console data. $149 one time, delivered within 5 business days, with a full refund if it isn’t useful."),
     "check": ("homepage-check.html", "Free homepage check", "Enter your web address and see in seconds whether your homepage passes eight on-page SEO checks. Free, with no sign-up."),
+    "guides": ("guides.html", "SEO guides for small publishers and startups", "Short, practical SEO guides from SearchfieldSEO: a book page checklist for small presses, an order of work for startups, and a Search Console routine."),
     "notfound": ("404.html", "Page not found", "This page does not exist on SearchfieldSEO."),
     "sample": ("sample-audit.html", "Sample audit report", "See the format of a written SearchfieldSEO audit: prioritised edits, each tied to search data."),
 }
@@ -46,6 +47,62 @@ def link(page): return './'+PAGES[page][0]
 def buy(place, css="btn dark", text="Buy an audit · $149"):
     # The ping lets the worker count clicks without a script or a redirect.
     return f'<a class="{css}" href="{AUDIT_URL}" ping="/go/audit?from={place}" rel="noopener">{text}</a>'
+# Long-form guides. Each entry: key, filename, title, description, opening line, sections.
+GUIDES = [
+ ("g_press","guide-small-press-seo.html","SEO for small presses: a book page checklist",
+  "A plain checklist for small and independent presses: what each book page, author page and catalog page needs so readers can find it in Google.",
+  "Most small-press sites lose search traffic for dull reasons: book pages that share one title, a staging tag nobody removed, covers with no description. This is the list we check first.",
+  [("Give every book its own page, with its own title",
+    "<p>A catalog page listing forty books cannot rank for forty titles. Each book needs one address of its own, and the page title should say what a reader would type: the book’s title, then the author, then the press.</p><p>A title such as “Catalog | Larchwood Press” tells Google and the reader nothing. “The Salt Road by Ana Reyes | Larchwood Press” does. Keep the important words in the first 60 characters or so, since longer titles are often cut off in results.</p>"),
+   ("Write a description a reader would click",
+    "<p>The meta description does not move a page up the results, but it is often the two lines shown under your title. Leave it empty and Google picks a fragment of the page for you, which on a book page is frequently the price or the navigation.</p><p>Two sentences are enough: what the book is, and who it is for. Do not paste the first lines of the jacket copy if they open with scene-setting and never name the subject.</p>"),
+   ("Use one main heading, and make it the book",
+    "<p>Each page should have exactly one H1. On a book page it should be the book’s title. Templates often put the press name or the word “Books” in the H1 and the title in a smaller heading, or wrap the logo in a second H1. Both are worth fixing in the template once, since the fix then applies to every book.</p>"),
+   ("Check for leftover noindex tags",
+    "<p>A <code>noindex</code> robots tag tells Google to keep a page out of results. It is useful on a staging site and harmful when it survives the launch. We see it most on pages copied from a draft: a new season’s catalog, a redesigned author page.</p><p>If a page that used to bring visitors drops to nothing, look for this first. Remove the tag, then use URL Inspection in Search Console to request indexing.</p>"),
+   ("Point format and edition pages at one address",
+    "<p>If the hardcover, paperback and ebook each have a page with the same description, Google has to guess which to show. Either keep one page per book with the formats listed on it, or add a canonical link on each variant that names the main page. Do the same if your shop software serves the same book at more than one address.</p>"),
+   ("Describe covers and author photos",
+    "<p>Every image needs an alt attribute. For a cover, say what it is: “Cover of The Salt Road by Ana Reyes”. This helps readers who use screen readers, and it is how a cover gets found in image search. Decorative images can carry an empty alt.</p>"),
+   ("Link authors, books and series to each other",
+    "<p>An author page should link to every book by that author, and each book page should link back. Series pages should list the books in order. These links are how Google discovers deep pages, and how a reader who arrived for one title finds the next.</p>"),
+   ("Then look at what readers actually search for",
+    "<p>Everything above can be checked from the page alone. What it cannot tell you is which pages already appear in searches and are being passed over. For that you need your Google Search Console data, and our guide to <a class=\"text-link\" href=\"./guide-search-console-next-edit.html\">finding your next edit in Search Console</a> walks through it.</p>")]),
+ ("g_startup","guide-startup-seo.html","SEO for early-stage startups: what to fix before writing more",
+  "A short order of work for founders: get indexed, make each page answer one search, and fix the template problems that hold every page back.",
+  "Early teams tend to answer weak search traffic by publishing more. Usually the pages they already have are held back by a few fixable problems. Fix those first, since they affect everything you publish afterwards.",
+  [("Confirm Google can see the site at all",
+    "<p>Verify the site in Google Search Console and open the Pages report under Indexing. It lists which addresses are indexed and why the others are not. Submit your sitemap in the Sitemaps report so new pages are found without waiting for a link.</p><p>The common blockers on a young site are a <code>noindex</code> tag left over from the pre-launch build, a robots.txt that still disallows everything, and a marketing site that redirects visitors to the app’s sign-in page.</p>"),
+   ("Make sure the words are in the HTML",
+    "<p>Google can run JavaScript, but rendering happens in a second pass and can lag. If your headline, description and main copy only appear after scripts run, you are relying on that second pass for everything. Render the marketing pages on the server or at build time, and view the page source to confirm the title, the description and the H1 are present before any script runs.</p>"),
+   ("Give each page one job",
+    "<p>A page ranks for a search when it clearly answers that search. A homepage that tries to cover every feature, every audience and the pricing answers none of them well. Decide what each page is for, in the words a customer would type, and put those words in the title and the H1.</p><p>Useful early pages are usually plain: what the product does, who it is for, how it compares with the option people already use, and how much it costs.</p>"),
+   ("Fix the template once",
+    "<p>Titles, descriptions, canonical links, the language attribute and the mobile viewport tag come from your layout template. A mistake there repeats on every page: the same title everywhere, no description, a canonical link that points every page at the homepage. That last one is worth checking by hand, because it quietly tells Google that only one of your pages should be indexed.</p>"),
+   ("Choose one address for the site",
+    "<p>Pick <code>www</code> or no <code>www</code>, and <code>https</code>, then redirect the other forms to it with a permanent redirect. Keep the app, the docs and the marketing site from publishing the same content at two addresses. Where they must, use a canonical link to name the one you want shown.</p>"),
+   ("Only then, look at the data and write",
+    "<p>Once a few weeks of Search Console data exist, it will show searches where you already appear on the second page. Improving a page that is nearly there is faster than starting a new one. Our guide to <a class=\"text-link\" href=\"./guide-search-console-next-edit.html\">finding your next edit in Search Console</a> shows how to read it.</p>")]),
+ ("g_console","guide-search-console-next-edit.html","Find your next edit in Google Search Console",
+  "A twenty-minute routine for choosing which page to edit next, using the Performance report in Google Search Console and nothing else.",
+  "Search Console already knows which of your pages are close to earning more clicks. This routine takes about twenty minutes and ends with one page to edit and a reason for choosing it.",
+  [("Open the Performance report",
+    "<p>In Search Console, choose Performance, then Search results. Turn on all four measures: clicks, impressions, average click-through rate and average position. Set the date range to the last 28 days. Short ranges are noisy, and 28 days covers four of each weekday.</p>"),
+   ("Look for searches where you are nearly on page one",
+    "<p>On the Queries tab, sort by impressions. You are looking for searches with plenty of impressions and an average position between about 8 and 20. Those are searches where Google already considers your page relevant, but shows it below the results most people click.</p><p>Ignore rows with a handful of impressions. A position of 3 on four impressions is not evidence of anything.</p>"),
+   ("Find the page behind the search",
+    "<p>Click the query, then switch to the Pages tab. It shows which address appeared for that search. If two of your pages share the impressions, they are competing with each other, and the edit may be to merge them or to make one clearly the main page.</p>"),
+   ("Look for pages that are shown but not clicked",
+    "<p>The second pattern is a page in a good position with a low click-through rate. The result is being seen and passed over, which usually means the title or description does not match what the searcher wanted. Compare your title with the wording of the query. If the reader asked a question, a title that answers it tends to do better than a label.</p>"),
+   ("Check for pages that are falling",
+    "<p>Use the Compare option in the date filter to set the last 28 days against the 28 days before. On the Pages tab, sort by the difference in clicks. A page that has lost a large share of its clicks deserves a look before anything else: check that it is still indexed, that nothing was changed in its title or heading, and that a <code>noindex</code> tag has not crept in.</p>"),
+   ("Make one edit and write down the date",
+    "<p>Change one thing on one page: the title, the description, the main heading, or the section that should answer the query. Note what you changed and when. Search results take time to settle, so wait about four weeks, then compare the same 28-day measures before and after.</p><p>Without the note you will not know which change helped. The studio’s <a class=\"text-link\" href=\"./revision-tracker.html\">revision tracker</a> keeps that record, and the <a class=\"text-link\" href=\"./weekly-shortlist.html\">weekly shortlist</a> does the sorting above from an export.</p>"),
+   ("What to export if you want a second opinion",
+    "<p>From the Performance report, use Export at the top right. The download includes the queries and pages tables for the range you chose. That export, plus the addresses of the pages you care about, is all the written audit needs.</p>")]),
+]
+for _g in GUIDES: PAGES[_g[0]]=(_g[1],_g[2],_g[3])
+PAGES["notfound"]=PAGES.pop("notfound")
 ASK = '<a class="text-link" href="mailto:hello@searchfieldseo.com?subject=SEO%20audit%20question">Ask a question first</a>'
 SIGNALS = ["Page title", "Meta description", "Primary heading", "Canonical link", "Document language", "Mobile viewport", "Image alt attributes", "Indexing directive"]
 def icon(name): return f'<span aria-hidden="true" data-icon="{name}"></span>'
@@ -59,7 +116,7 @@ def menu_group(name, choices, page):
     return f'<details class="nav-drop"><summary>{name}{icon("chevron")}</summary><div class="nav-pop">{links}</div></details>'
 def mast(page):
     work=[('workspace','Overview','grid')]+[(k,t,ic) for k,ic,t,_ in TOOLS]
-    resources=[('guide','Getting started','play'),('agents','Agent setup','terminal'),('selfhost','Self-hosting','server')]
+    resources=[('guides','Guides','file'),('guide','Getting started','play'),('agents','Agent setup','terminal'),('selfhost','Self-hosting','server')]
     work.insert(1, ("weekly","Weekly shortlist","bookmark"))
     work.insert(2, ("tracker","Revision tracker","trend"))
     work.append(("console","Search Console","trend"))
@@ -82,6 +139,7 @@ def home():
 <section class="home-section"><div class="home-section-title"><div class="kicker"><i></i> THE WORKSPACE</div><h2>Your editorial workbench.</h2>{a("tracker","Open the revision tracker","text-link")}</div>{cards()}</section>
 <div class="home-wrap"><section class="steps-sec reveal"><div class="kicker"><i></i> HOW IT WORKS</div><h2>From search data to a finished edit.</h2><ol class="steps"><li><h3>Bring your data</h3><p>Import a Search Console Queries export, or connect Google read-only to compare pages across your sites.</p></li><li><h3>Pick the work</h3><p>The weekly shortlist ranks confirmed click losses ahead of small-sample noise, so you start with what matters.</p></li><li><h3>Edit and measure</h3><p>Turn queries into a brief, publish your change, then track the 28 days before and after.</p></li></ol></section>
 <section class="feat-sec reveal"><div class="kicker"><i></i> BUILT FOR EDITORS</div><h2>Everything stays honest about the evidence.</h2><div class="feat-grid"><div class="feat"><h3>Private by design</h3><p>Imported data and saved briefs live only in the browser that imported them. Google access is read-only.</p></div><div class="feat"><h3>Evidence-labeled briefs</h3><p>Every assignment shows the query data behind it and flags thin samples instead of hiding them.</p></div><div class="feat"><h3>AI revisions you control</h3><p>Suggested passage edits are proposals. Review, rewrite or discard them; your page is never modified.</p></div><div class="feat"><h3>Jump anywhere</h3><p>Press Ctrl or ⌘ + K, or “/”, to open any tool from the keyboard.</p></div><div class="feat"><h3>Export anywhere</h3><p>Download briefs as Markdown and selected queries as CSV to hand to a writer or an agent.</p></div><div class="feat"><h3>Self-host it</h3><p>Run the full Docker edition beside OpenSEO on your own server.</p></div></div></section>
+<section class="feat-sec reveal"><div class="kicker"><i></i> GUIDES</div><h2>Read before you edit.</h2><div class="feat-grid">{guide_cards()}</div></section>
 <section class="faq-sec reveal"><div class="kicker"><i></i> QUESTIONS</div><h2>Before you start.</h2><details><summary>Where does my data go?</summary><p>CSV imports and saved briefs stay in your browser. Live Google reports are requested directly from Google with a read-only token held in memory. Only an explicit “Suggest a revision” request sends passages and queries to OpenAI.</p></details><details><summary>Do I need Google Search Console?</summary><p>No. The sample project and CSV import work offline. Search Console adds live page comparisons and the revision tracker’s automatic measurements.</p></details><details><summary>Which CSV columns are required?</summary><p>Query, Clicks, Impressions and Position. CSV and tab-separated files are both accepted; a sample file is on the Getting started page.</p></details><details><summary>Will it change my website?</summary><p>Never. SearchfieldSEO only reads your public pages and search data.</p></details></section></div>
 <section class="guide-band"><div><p class="kicker">FIELD GUIDE</p><h2>Your first query to brief.</h2><p>Follow a publishing example from spreadsheet to writing assignment.</p></div>{a("guide",icon("play")+"Open the guide","btn light")}</section>'''
 def rail(page):
@@ -167,6 +225,26 @@ def check():
 <section id="check-results" class="audit-result check-results" aria-live="polite" hidden></section>
 <section class="feat-sec"><div class="kicker"><i></i> WHAT THIS CHECKS</div><h2>Eight signals, one page.</h2><div class="feat-grid"><div class="feat"><h3>What it reads</h3><p>The HTML your server sends for that one address: title, description, main heading, canonical link, language, mobile viewport, image descriptions and indexing directive.</p></div><div class="feat"><h3>What it can’t see</h3><p>How the page ranks, which searches bring readers, or whether clicks are rising or falling. That needs your Search Console data.</p></div><div class="feat"><h3>What comes next</h3><p>The {a("service","written audit","text-link")} reviews up to ten pages against that data and sends the edits in priority order. $149, one time.</p></div></div></section>
 <noscript><p class="fine">This check needs JavaScript. You can also paste a page’s HTML into the {a("audit","page audit","text-link")}.</p></noscript></div>'''
+def guide_cards():
+    return ''.join(f'<div class="feat"><h3><a href="./{g[1]}">{escape(g[2])}</a></h3><p>{escape(g[3])}</p><a class="text-link" href="./{g[1]}">Read the guide</a></div>' for g in GUIDES)
+def guides_index():
+    return f'''<div class="resource-layout service"><div class="crumb">{a("home","Studio")} <span>/</span> Guides</div>
+<div class="resource-title"><p class="kicker"><i></i> GUIDES</p><h1>Plain guides to being found.</h1><p>Short, practical reading for small publishers and early teams. No tools to buy, and each one ends with something you can do today.</p></div>
+<section class="feat-sec"><div class="feat-grid">{guide_cards()}</div></section>
+<section class="guide-band"><div><p class="kicker">FREE HOMEPAGE CHECK</p><h2>See how your homepage does.</h2><p>Enter your web address and get eight on-page checks in a few seconds.</p></div>{a("check","Check my homepage","btn light")}</section></div>'''
+def guide_article(key):
+    g=next(x for x in GUIDES if x[0]==key)
+    body=''.join(f'<h2>{escape(h)}</h2>{html}' for h,html in g[5])
+    others=''.join(f'<li><a class="text-link" href="./{o[1]}">{escape(o[2])}</a></li>' for o in GUIDES if o[0]!=key)
+    return f'''<div class="resource-layout service"><div class="crumb">{a("home","Studio")} <span>/</span> {a("guides","Guides")} <span>/</span> Guide</div>
+<div class="resource-title"><p class="kicker"><i></i> GUIDE</p><h1>{escape(g[2])}</h1><p>{escape(g[4])}</p></div>
+<article class="reading-copy guide-article">{body}<h2>More guides</h2><ul>{others}</ul></article>
+<section class="guide-band"><div><p class="kicker">NEXT STEP</p><h2>Check a page, or have us do ten.</h2><p>The homepage check is free. The written audit reviews up to ten pages against your Search Console data for $149, one time.</p></div><div class="home-actions">{a("check","Check my homepage","btn light")}{a("service","How the audit works","btn light")}</div></section></div>'''
+def article_data(page):
+    g=next((x for x in GUIDES if x[0]==page),None)
+    if not g: return ''
+    data={"@context":"https://schema.org","@type":"Article","headline":g[2],"description":g[3],"datePublished":"2026-12-10","dateModified":"2026-12-10","mainEntityOfPage":canonical(page),"image":SITE+"/assets/share-cover.jpg","author":{"@type":"Organization","name":"SearchfieldSEO","url":SITE+"/"},"publisher":{"@type":"Organization","name":"SearchfieldSEO","url":SITE+"/"}}
+    return '<script type="application/ld+json">'+json.dumps(data)+'</script>'
 def notfound():
     return resource('notfound', f'<div class="reading-grid"><article class="reading-copy"><p>The address may be mistyped, or the page may have moved.</p><div class="home-actions">{a("home","Go to the home page","btn dark")}{a("sample","See a sample audit report","btn light")}</div></article></div>')
 def doc(page,inner):
@@ -176,10 +254,10 @@ def doc(page,inner):
     share=f'''<link rel="canonical" href="{canonical(page)}"><meta property="og:type" content="website"><meta property="og:site_name" content="SearchfieldSEO"><meta property="og:title" content="{escape(full)}"><meta property="og:description" content="{escape(desc)}"><meta property="og:url" content="{canonical(page)}"><meta property="og:image" content="{SITE}/assets/share-cover.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="An emerald glass lens magnifies a printed signal on the pages of an open book."><meta name="twitter:card" content="summary_large_image">'''
     # A missing address can be nested, so its page resolves links from the root.
     if page=='notfound': share='<base href="/">'
-    head_extra=robots+share+(structured() if page in ('home','service') else '')
-    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f5ed"><meta name="description" content="{escape(desc)}"><title>{escape(full)}</title>{head_extra}<link rel="icon" href="./assets/mark.svg"><link rel="preload" href="./assets/studio.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="./assets/style.css"><link rel="stylesheet" href="./assets/stitch-tokens.css"><link rel="stylesheet" href="./assets/atlas.css"><link rel="stylesheet" href="./assets/polish.css"><script type="module" src="./assets/app.mjs"></script><script type="module" src="./assets/polish.mjs"></script>{'<script type="module" src="./assets/homepage-check.mjs"></script>' if page=='check' else ''}</head><body data-page="{page}"><a href="#main" class="skip">Skip to content</a>{mast(page)}<main id="main">{inner}</main><footer class="atlas-footer"><div>{brand()}<span>An independent OpenSEO studio.</span></div><nav aria-label="Footer navigation">{a("service","SEO audit")}{a("check","Free homepage check")}{a("sample","Sample report")}{a("guide","Getting started")}{a("agents","Agent setup")}{a("selfhost","Self-hosting")}</nav></footer><dialog id="modal" aria-labelledby="dialog-title"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="close-modal" class="iconbtn" aria-label="Close dialog">{icon("x")}</button></div><div id="dialog-body"></div></dialog><div role="status" aria-live="polite" id="status"></div></body></html>'''
+    head_extra=robots+share+(structured() if page in ('home','service') else '')+article_data(page)
+    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f5ed"><meta name="description" content="{escape(desc)}"><title>{escape(full)}</title>{head_extra}<link rel="icon" href="./assets/mark.svg"><link rel="preload" href="./assets/studio.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="./assets/style.css"><link rel="stylesheet" href="./assets/stitch-tokens.css"><link rel="stylesheet" href="./assets/atlas.css"><link rel="stylesheet" href="./assets/polish.css"><script type="module" src="./assets/app.mjs"></script><script type="module" src="./assets/polish.mjs"></script>{'<script type="module" src="./assets/homepage-check.mjs"></script>' if page=='check' else ''}</head><body data-page="{page}"><a href="#main" class="skip">Skip to content</a>{mast(page)}<main id="main">{inner}</main><footer class="atlas-footer"><div>{brand()}<span>An independent OpenSEO studio.</span></div><nav aria-label="Footer navigation">{a("service","SEO audit")}{a("check","Free homepage check")}{a("guides","Guides")}{a("sample","Sample report")}{a("guide","Getting started")}{a("agents","Agent setup")}{a("selfhost","Self-hosting")}</nav></footer><dialog id="modal" aria-labelledby="dialog-title"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="close-modal" class="iconbtn" aria-label="Close dialog">{icon("x")}</button></div><div id="dialog-body"></div></dialog><div role="status" aria-live="polite" id="status"></div></body></html>'''
 for k,(filename,_,_) in PAGES.items():
-    part=home() if k=='home' else tracker_page() if k=='tracker' else weekly_page() if k=='weekly' else console_page() if k=='console' else guide() if k=='guide' else agents() if k=='agents' else selfhost() if k=='selfhost' else sample() if k=='sample' else service() if k=='service' else check() if k=='check' else notfound() if k=='notfound' else tool_page(k)
+    part=home() if k=='home' else tracker_page() if k=='tracker' else weekly_page() if k=='weekly' else console_page() if k=='console' else guide() if k=='guide' else agents() if k=='agents' else selfhost() if k=='selfhost' else sample() if k=='sample' else service() if k=='service' else check() if k=='check' else guides_index() if k=='guides' else guide_article(k) if k.startswith('g_') else notfound() if k=='notfound' else tool_page(k)
     (DIST/filename).write_text(doc(k,part))
 urls=''.join(f'<url><loc>{canonical(k)}</loc></url>' for k in PAGES if k not in NOINDEX)
 (DIST/"sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
