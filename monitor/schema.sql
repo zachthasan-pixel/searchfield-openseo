@@ -1,7 +1,7 @@
-CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, runs INTEGER NOT NULL, good INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS incidents (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL, detail TEXT NOT NULL,
-  started INTEGER NOT NULL, ended INTEGER
+-- Everything lives in one row, so a page view reads one row and a check round
+-- is saved in one atomic step. `slot` is the newest timer slot that has started.
+CREATE TABLE IF NOT EXISTS monitor (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  slot INTEGER NOT NULL,
+  json TEXT NOT NULL
 );
