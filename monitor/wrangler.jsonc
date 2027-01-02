@@ -1,0 +1,14 @@
+{
+  // Watches searchfieldseo.com from Cloudflare's own timer. Separate from the
+  // site's Worker, so deploying one never touches the other.
+  // Deploy from this folder: npx wrangler deploy
+  "name": "searchfieldseo-monitor",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "searchfieldseo-monitor", "database_id": "a4140b1e-ba54-4242-9972-a5bc0eb0b68c" }
+  ]
+}
